@@ -1,78 +1,112 @@
-# helios
+# Пошук зображень тварин
 
-Sample implementation of natural language image search with OpenAI's [CLIP](https://github.com/openai/CLIP) and [Elasticsearch](https://github.com/elastic/elasticsearch) or [OpenSearch](https://github.com/opensearch-project/OpenSearch).
+Система пошуку зображень за текстом або фото, побудована на базі [CLIP](https://github.com/openai/CLIP) від OpenAI та [OpenSearch](https://github.com/opensearch-project/OpenSearch).
 
-![Demo](demo.png)
+Завантажуєш фото або пишеш текстовий запит — система знаходить схожі зображення з датасету тварин.
 
-Inspired by https://github.com/haltakov/natural-language-image-search.
+---
 
-The goal is to build a web interface to index and search images with natural language.
+## Як це працює
 
-The demo use [Unsplash Dataset](https://unsplash.com/data), but you are not limited to it.
+1. Всі зображення з датасету **Animals-10** перетворюються у числові вектори (embeddings) за допомогою моделі CLIP
+2. Ці вектори зберігаються в базі даних OpenSearch
+3. Коли ти вводиш запит (текст або фото) — він теж перетворюється у вектор
+4. OpenSearch знаходить зображення, вектори яких найближчі до вектора запиту
 
-## Guide: OpenSearch
+---
 
-### 1- Launch the services
+## Можливості
 
-Make sure you have the latest version of [docker](https://www.docker.com/) installed. Then run :
+- **Пошук за текстом** — пишеш українською або англійською, система автоматично перекладає запит
+- **Пошук за фото** — завантажуєш зображення, отримуєш схожі
+- **Датасет Animals-10** — 10 класів тварин: метелики, кішки, кури, корови, собаки, слони, коні, овечки, павуки, білки
 
-```bash
-docker-compose --profile opensearch --profile backend --profile frontend up
+---
+
+## Структура проекту
+
+```
+├── app.py                    # Flask API-сервер (пошук за текстом і фото)
+├── index.html                # Веб-інтерфейс
+├── static/                   # Статичні файли фронтенду
+├── api/
+│   └── server.py             # Оригінальний Sanic API (text-to-image через Elasticsearch)
+├── scripts/
+│   ├── index_animals.py      # Скрипт для індексації датасету Animals-10
+│   └── indexing.py           # Скрипт для індексації датасету Unsplash
+├── data/
+│   └── Animals-10/           # Папка з зображеннями тварин
+└── docker-compose.yml        # Запуск OpenSearch через Docker
 ```
 
-It will launch the following services:
+---
 
-- [OpenSearch](http://localhost:9200)
-- [OpenSearch Dashboards](http://localhost:5601)
-- [The search backend](http://localhost:8000)
-- [The search frontend](http://localhost:3000?db=opensearch)
+## Запуск
 
-By default, opensearch credentials are `admin:admin`.
+### 1. Вимоги
 
-### 2- Create the index
+- Python 3.9+
+- [Docker Desktop](https://www.docker.com/)
 
-Next step is to create the index. The template used is defined in [/scripts/opensearch_template.py](./scripts/opensearch_template.py).
-
-We use Approximate k-NN search because we expect a high number of images (+1M). Run the helper script:
+### 2. Встановлення залежностей
 
 ```bash
-docker-compose run --rm  scripts create-opensearch-index
+pip install flask flask-cors sentence-transformers opensearch-py Pillow deep-translator
 ```
 
-It will create an index named `images`.
-
-### 3 - Optional: Load unsplash dataset
-
-To be searchable, images need to be embedded with CLIP and indexed.
-
-If you want to try it on the [Unsplash Dataset](https://unsplash.com/data), you can compute the features [as done here](https://github.com/haltakov/natural-language-image-search#on-your-machine).
-You can also use the [pre-computed features](https://drive.google.com/drive/folders/1WQmedVCDIQKA2R33dkS1f980YsJXRZ-q?usp=sharing), courtesy of [@haltakov](https://github.com/haltakov).
-
-**In both cases, you need the permission of Unsplash.**
-
-You should have two files:
-
-- A csv file with photos ids, let name it `photo_ids.csv`
-- A npy file with the features, let name it `features.npy`
-
-Move them to the `/data` folder, so the docker container used to run scripts can access them.
-
-Use the helper script to index the images. For example:
+### 3. Запуск OpenSearch через Docker
 
 ```bash
-docker-compose run --rm  scripts index-unsplash-opensearch --start 0 --end 10000 /data/photo_ids.csv /data/features.npy
+docker-compose --profile opensearch up -d
 ```
 
-Will index the ids from 0 to 10000.
+OpenSearch буде доступний на `http://localhost:9200` (логін: `admin`, пароль: `admin`)
 
-### 4 - Launch the search
+### 4. Створення індексу
 
-After indexing, you can search for images in the frontend.
+```bash
+docker-compose run --rm scripts create-opensearch-index
+```
 
-The frontend is a simple Next.js app, that send search queries to the backend.
+### 5. Індексація зображень Animals-10
 
-The backend is a python app, that embed search queries with CLIP and send an approximate k-nn request to the OpenSearch service.
+Поклади датасет у папку `data/Animals-10/` (по одній папці на клас тварин).
 
-The sources code are in the `app` and `api` folders.
+Потім запусти скрипт індексації:
 
-## Guide: Elasticsearch (TODO) 🚧
+```bash
+docker-compose run --rm scripts python scripts/index_animals.py
+```
+
+Скрипт пройдеться по всіх зображеннях, згенерує CLIP-вектори і завантажить їх в OpenSearch.
+
+### 6. Запуск сервера
+
+```bash
+python app.py
+```
+
+Відкрий браузер: [http://localhost:5000](http://localhost:5000)
+
+---
+
+## API
+
+| Метод | Шлях | Опис |
+|-------|------|------|
+| `GET` | `/api/search?query=кіт` | Пошук за текстом (підтримка укр/англ) |
+| `POST` | `/api/search-image` | Пошук за завантаженим фото |
+| `GET` | `/api/stats` | Кількість проіндексованих зображень |
+| `GET` | `/images/<шлях>` | Отримати зображення з датасету |
+
+---
+
+## Технології
+
+| Компонент | Технологія |
+|-----------|-----------|
+| Векторна модель | [CLIP ViT-B/32](https://github.com/openai/CLIP) via `sentence-transformers` |
+| База даних | [OpenSearch](https://opensearch.org/) (k-NN пошук) |
+| Backend | [Flask](https://flask.palletsprojects.com/) |
+| Переклад запитів | [deep-translator](https://github.com/nidhaloff/deep-translator) (Google Translate) |
+| Датасет | [Animals-10](https://www.kaggle.com/datasets/alessiocorrado99/animals10) |

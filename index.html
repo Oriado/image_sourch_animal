@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пошук зображень Animals-10</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Пошук зображень</h1>
+            <p class="subtitle">Animals-10 Dataset • KNN Vector Search</p>
+        </header>
+
+        <div class="search-container">
+            <div class="search-tabs">
+                <button class="tab active" onclick="switchTab('text')">Текстовий пошук</button>
+                <button class="tab" onclick="switchTab('image')">Пошук по зображенню</button>
+            </div>
+
+            <div id="textSearch" class="search-box active">
+                <input type="text" id="searchInput"
+                    placeholder="Введіть що шукаєте (butterfly, dog, cat, метелик...)..." />
+                <button onclick="searchText()">Шукати</button>
+            </div>
+
+            <div id="imageSearch" class="search-box">
+                <div class="file-upload-wrapper">
+                    <input type="file" id="imageInput" accept="image/*" />
+                    <label for="imageInput" class="file-upload-label">
+                        Оберіть зображення
+                    </label>
+
+                    <div id="imagePreviewContainer" style="display: none; margin-top: 15px; text-align: center;">
+                        <p style="font-size: 14px; color: #6b7280; margin-bottom: 5px;">Обране вами фото:</p>
+                        <img id="imagePreview" src="" alt="Preview"
+                            style="max-width: 150px; border-radius: 10px; border: 2px solid #8b5cf6;">
+                    </div>
+                </div>
+                <button onclick="searchImage()">Знайти схожі</button>
+            </div>
+
+            <div class="suggestions">
+                <div class="suggestion-chip" onclick="quickSearch('butterfly')">Butterfly</div>
+                <div class="suggestion-chip" onclick="quickSearch('dog')">Dog</div>
+                <div class="suggestion-chip" onclick="quickSearch('cat')">Cat</div>
+                <div class="suggestion-chip" onclick="quickSearch('elephant')">Elephant</div>
+                <div class="suggestion-chip" onclick="quickSearch('horse')">Horse</div>
+                <div class="suggestion-chip" onclick="quickSearch('chicken')">Chicken</div>
+            </div>
+        </div>
+
+        <div id="stats" class="stats"></div>
+        <div id="results" class="results results-grid"></div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+</body>
+
+</html>

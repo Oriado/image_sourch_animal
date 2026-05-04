@@ -47,6 +47,16 @@ def index_unsplash_opensearch(ids_filename, features_filename, opensearch_url, i
     load_unsplash_photos_in_index(es_url=opensearch_url, index_name=index_name,
                                   ids=ids[start:end], features=features[start:end])
 
+@cli.command()
+@click.option('--opensearch_url', default=os.environ.get('OPENSEARCH_URL'))
+@click.option('--index_name', default='images')
+@click.option('--images_dir', default='/data/Animals-10')
+def index_local_images(opensearch_url, index_name, images_dir):
+    """Index local images from Animals-10 dataset"""
+    import sys
+    sys.path.insert(0, '/app/scripts')
+    from index_animals import main as index_main
+    index_main()
 
 if __name__ == '__main__':
     cli()

@@ -9,15 +9,15 @@ click = "*"
 numpy = "*"
 elasticsearch = {version = "==7.13.4", extras = ["async"]}
 sanic = "*"
-torch = "==1.7.1"
-torchvision = "==0.8.2"
+torch = "==1.13.1"
+torchvision = "==0.14.1"
 clip = {git = "https://github.com/openai/CLIP.git"}
 
 [dev-packages]
 autopep8 = "*"
 
 [requires]
-python_version = "3.7"
+python_version = "3.10"
 
 [scripts]
 api = "sanic api.server.app --debug"
